@@ -17,10 +17,11 @@
   :root { --accent: #34d399; --ink: #eef3f0; --ink-2: #a3ada7; --muted: #6a756f; --ease: cubic-bezier(.2,.8,.2,1); }
   html, body { margin: 0; height: 100%; background: #050706; overflow: hidden; }
   body { font: 15px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
-  /* La app ocupa todo menos las zonas de la barra de estado y del indicador de inicio (quedan en negro). */
+  /* La app ocupa toda la pantalla; las zonas seguras se le mandan por mensaje. */
+  #zona { position: fixed; top: 0; left: 0; width: 0; height: 0; visibility: hidden;
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   iframe {
-    position: fixed; left: 0; right: 0; width: 100%; border: 0; background: #050706;
-    top: env(safe-area-inset-top); height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #050706;
     opacity: 0; transition: opacity .4s ease; pointer-events: none; z-index: 1;
   }
   iframe.listo { opacity: 1; pointer-events: auto; }
@@ -87,6 +88,7 @@
   <p class="nota">La clave se genera en Apps Script con generarClaveWeb().</p>
 </div>
 
+<div id="zona" aria-hidden="true"></div>
 <iframe id="app" title="Finanzas" allow="clipboard-write"></iframe>
 
 <script>
@@ -140,12 +142,21 @@
     });
   }
 
-  frame.addEventListener('load', function () { if (frame.getAttribute('src')) setTimeout(quitarSplash, 150); });
+  // Respaldo: si la app no avisa que está lista, se quita la pantalla de carga de todos modos.
+  frame.addEventListener('load', function () { if (frame.getAttribute('src')) setTimeout(quitarSplash, 5000); });
+
+  var appWin = null, appOrigin = '*';
+  function zonas() {
+    var cs = getComputedStyle(document.getElementById('zona'));
+    return { finanzas: 'zonas', top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+  }
+  function mandarZonas() { if (appWin) try { appWin.postMessage(zonas(), appOrigin); } catch (e) { /* nada */ } }
+  window.addEventListener('resize', function () { setTimeout(mandarZonas, 250); });
   // Mensajes de la app: 'lista' al terminar de cargar, 'clave-invalida' si el servidor la rechaza.
   window.addEventListener('message', function (ev) {
     if (!/(^https:\/\/[\w.-]+\.googleusercontent\.com$)|(^https:\/\/script\.google\.com$)/.test(ev.origin)) return;
     var d = ev.data || {};
-    if (d.finanzas === 'lista') quitarSplash();
+    if (d.finanzas === 'lista') { appWin = ev.source; appOrigin = ev.origin; mandarZonas(); setTimeout(quitarSplash, 120); }
     if (d.finanzas === 'clave-invalida') { borrar(); pedirClave('Tu clave cambió o ya no es válida. Pega la nueva.'); }
   });
 
