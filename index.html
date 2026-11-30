@@ -145,13 +145,31 @@
   // Respaldo: si la app no avisa que está lista, se quita la pantalla de carga de todos modos.
   frame.addEventListener('load', function () { if (frame.getAttribute('src')) setTimeout(quitarSplash, 5000); });
 
+  var VERSION = 'v4';
+  // iOS (pantalla de inicio) a veces reporta una altura menor a la real: se toma la mayor confiable.
+  function alto() {
+    var h = window.innerHeight;
+    if (window.navigator.standalone) {
+      var pant = window.matchMedia('(orientation: portrait)').matches ? screen.height : screen.width;
+      if (pant > h) h = pant;
+    }
+    return h;
+  }
+  function ajustarAlto() {
+    var h = alto() + 'px';
+    document.documentElement.style.height = h; document.body.style.height = h; frame.style.height = h;
+  }
+  ajustarAlto();
+
   var appWin = null, appOrigin = '*';
   function zonas() {
     var cs = getComputedStyle(document.getElementById('zona'));
-    return { finanzas: 'zonas', top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+    return { finanzas: 'zonas', top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0,
+      diag: VERSION + ' · ' + Math.round(alto()) + '/' + window.innerHeight + '/' + screen.height + (window.navigator.standalone ? ' · app' : ' · safari') };
   }
   function mandarZonas() { if (appWin) try { appWin.postMessage(zonas(), appOrigin); } catch (e) { /* nada */ } }
-  window.addEventListener('resize', function () { setTimeout(mandarZonas, 250); });
+  window.addEventListener('resize', function () { setTimeout(function () { ajustarAlto(); mandarZonas(); }, 250); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { ajustarAlto(); mandarZonas(); }, 400); });
   // Mensajes de la app: 'lista' al terminar de cargar, 'clave-invalida' si el servidor la rechaza.
   window.addEventListener('message', function (ev) {
     if (!/(^https:\/\/[\w.-]+\.googleusercontent\.com$)|(^https:\/\/script\.google\.com$)/.test(ev.origin)) return;
