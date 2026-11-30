@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050706">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanzas">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Finanzas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050706; overflow: hidden; }
+  body { font: 15px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #eef3f0; }
+  /* La app ocupa todo menos las zonas de la barra de estado y del indicador de inicio (quedan en negro). */
+  iframe {
+    position: fixed; left: 0; right: 0; width: 100%; border: 0; background: #050706;
+    top: env(safe-area-inset-top); height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    opacity: 0; transition: opacity .4s ease;
+  }
+  iframe.listo { opacity: 1; }
+  .splash {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: radial-gradient(600px 400px at 70% -80px, rgba(16,185,129,.18), transparent 60%), #050706;
+    transition: opacity .4s ease;
+  }
+  .splash.fuera { opacity: 0; pointer-events: none; }
+  .logo {
+    width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 25%, #6ee7b7, #10b981 60%, #059669); color: #03140c;
+    box-shadow: 0 12px 36px rgba(16,185,129,.45); animation: latir 1.6s ease-in-out infinite;
+  }
+  @keyframes latir { 50% { transform: scale(.92); box-shadow: 0 6px 20px rgba(16,185,129,.3); } }
+  .splash p { margin: 0; color: #a3ada7; font-size: 14px; }
+  .splash a { color: #34d399; font-weight: 600; text-decoration: none; display: none; }
+  .splash.lento a { display: inline; }
+</style>
+</head>
+<body>
+<div class="splash" id="splash">
+  <div class="logo"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <p>Abriendo Finanzas…</p>
+  <a id="directo" href="#" target="_blank" rel="noopener">¿Tarda mucho? Ábrela directo</a>
+</div>
+<iframe id="app" title="Finanzas" allow="clipboard-write"></iframe>
+<script>
+  // Dirección /exec de la implementación de la APP WEB (acceso "Solo yo"). No usar la de los atajos.
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbzwZ_QEVOZZ-Md2ZRem6KKgQX7FRDmda5Zp596iL8Hr6V4HM5NYcENxVnve1fGDROjw/exec';
+  var f = document.getElementById('app'), s = document.getElementById('splash');
+  document.getElementById('directo').href = APP_URL;
+  f.addEventListener('load', function () {
+    f.classList.add('listo');
+    setTimeout(function () { s.classList.add('fuera'); }, 250);
+  });
+  setTimeout(function () { s.classList.add('lento'); }, 8000);
+  f.src = APP_URL;
+</script>
+</body>
+</html>
