@@ -9,54 +9,161 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Finanzas">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Finanzas</title>
 <style>
+  :root { --accent: #34d399; --ink: #eef3f0; --ink-2: #a3ada7; --muted: #6a756f; --ease: cubic-bezier(.2,.8,.2,1); }
   html, body { margin: 0; height: 100%; background: #050706; overflow: hidden; }
-  body { font: 15px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: #eef3f0; }
+  body { font: 15px -apple-system, BlinkMacSystemFont, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
   /* La app ocupa todo menos las zonas de la barra de estado y del indicador de inicio (quedan en negro). */
   iframe {
     position: fixed; left: 0; right: 0; width: 100%; border: 0; background: #050706;
     top: env(safe-area-inset-top); height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    opacity: 0; transition: opacity .4s ease;
+    opacity: 0; transition: opacity .4s ease; pointer-events: none; z-index: 1;
   }
-  iframe.listo { opacity: 1; }
-  .splash {
+  iframe.listo { opacity: 1; pointer-events: auto; }
+  .pantalla {
     position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    padding: 24px; box-sizing: border-box; text-align: center; z-index: 2;
     background: radial-gradient(600px 400px at 70% -80px, rgba(16,185,129,.18), transparent 60%), #050706;
     transition: opacity .4s ease;
   }
-  .splash.fuera { opacity: 0; pointer-events: none; }
+  .pantalla[hidden] { display: none; }
+  .pantalla.fuera { opacity: 0; pointer-events: none; }
   .logo {
     width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at 30% 25%, #6ee7b7, #10b981 60%, #059669); color: #03140c;
-    box-shadow: 0 12px 36px rgba(16,185,129,.45); animation: latir 1.6s ease-in-out infinite;
+    box-shadow: 0 12px 36px rgba(16,185,129,.45);
   }
+  .latir { animation: latir 1.6s ease-in-out infinite; }
   @keyframes latir { 50% { transform: scale(.92); box-shadow: 0 6px 20px rgba(16,185,129,.3); } }
-  .splash p { margin: 0; color: #a3ada7; font-size: 14px; }
-  .splash a { color: #34d399; font-weight: 600; text-decoration: none; display: none; }
-  .splash.lento a { display: inline; }
+  h1 { margin: 6px 0 0; font-size: 24px; letter-spacing: -0.02em; }
+  p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; max-width: 320px; }
+  form { width: 100%; max-width: 340px; display: grid; gap: 12px; margin-top: 8px; }
+  input {
+    font: inherit; font-size: 16px; color: var(--ink); background: #141a17; width: 100%; box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 13px 14px; min-height: 50px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(52,211,153,.14); }
+  .oculto-vis { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  button {
+    font: inherit; font-size: 16px; font-weight: 700; border: 0; border-radius: 14px; min-height: 50px; cursor: pointer; color: #03140c;
+    background: linear-gradient(180deg, #4ade80 0%, #34d399 35%, #10b981 100%);
+    box-shadow: 0 8px 22px rgba(16,185,129,.35), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .2s var(--ease), opacity .2s;
+  }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .55; }
+  button.sec { background: #141a17; color: var(--ink); box-shadow: none; border: 1px solid rgba(255,255,255,.08); font-weight: 600; }
+  .err { color: #fca5a5; font-size: 13px; min-height: 1em; }
+  .err:not(:empty) { animation: sacudir .4s var(--ease); }
+  @keyframes sacudir { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  .nota { font-size: 12px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="splash" id="splash">
-  <div class="logo"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <p>Abriendo Finanzas…</p>
-  <a id="directo" href="#" target="_blank" rel="noopener">¿Tarda mucho? Ábrela directo</a>
+<!-- Cargando -->
+<div class="pantalla" id="splash">
+  <div class="logo latir"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <p id="splash-txt">Abriendo Finanzas…</p>
+  <button type="button" class="sec" id="reintentar" hidden>Reintentar</button>
 </div>
+
+<!-- Pedir clave -->
+<div class="pantalla" id="acceso" hidden>
+  <div class="logo"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <h1>Finanzas</h1>
+  <p id="acceso-txt">Pega tu clave de acceso. Solo la pide una vez en este dispositivo.</p>
+  <form id="form" autocomplete="on">
+    <input class="oculto-vis" type="text" name="username" autocomplete="username" value="Finanzas" tabindex="-1" aria-hidden="true">
+    <input id="clave" name="password" type="password" autocomplete="current-password" placeholder="Clave de acceso" aria-label="Clave de acceso" required>
+    <button type="submit" id="entrar">Entrar</button>
+    <div class="err" id="err" role="alert"></div>
+  </form>
+  <p class="nota">La clave se genera en Apps Script con generarClaveWeb().</p>
+</div>
+
 <iframe id="app" title="Finanzas" allow="clipboard-write"></iframe>
+
 <script>
-  // Dirección /exec de la implementación de la APP WEB (acceso "Solo yo"). No usar la de los atajos.
+  // Dirección /exec de la implementación de la APP WEB. No usar la de los atajos.
   var APP_URL = 'https://script.google.com/macros/s/AKfycbzwZ_QEVOZZ-Md2ZRem6KKgQX7FRDmda5Zp596iL8Hr6V4HM5NYcENxVnve1fGDROjw/exec';
-  var f = document.getElementById('app'), s = document.getElementById('splash');
-  document.getElementById('directo').href = APP_URL;
-  f.addEventListener('load', function () {
-    f.classList.add('listo');
-    setTimeout(function () { s.classList.add('fuera'); }, 250);
+  var LLAVE = 'finanzas.clave';
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('app'), splash = $('splash'), acceso = $('acceso');
+
+  function leer() { try { return localStorage.getItem(LLAVE) || ''; } catch (e) { return ''; } }
+  function guardar(k) { try { localStorage.setItem(LLAVE, k); } catch (e) { /* sin almacenamiento */ } }
+  function borrar() { try { localStorage.removeItem(LLAVE); } catch (e) { /* nada */ } }
+
+  // Pregunta al servidor si la clave es válida (respuesta JSON, sin cargar la app).
+  function verificar(k) {
+    return fetch(APP_URL + '?check=1&k=' + encodeURIComponent(k), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { return !!(d && d.ok); });
+  }
+
+  function mostrarSplash(txt, conReintento) {
+    acceso.hidden = true; splash.hidden = false; splash.classList.remove('fuera');
+    $('splash-txt').textContent = txt || 'Abriendo Finanzas…';
+    $('reintentar').hidden = !conReintento;
+  }
+  function pedirClave(msg) {
+    frame.classList.remove('listo'); frame.removeAttribute('src');
+    splash.hidden = true; acceso.hidden = false;
+    $('acceso-txt').textContent = msg || 'Pega tu clave de acceso. Solo la pide una vez en este dispositivo.';
+    $('err').textContent = ''; $('entrar').disabled = false;
+    setTimeout(function () { $('clave').focus(); }, 100);
+  }
+  function abrirApp(k) {
+    mostrarSplash('Abriendo Finanzas…');
+    frame.src = APP_URL + '?k=' + encodeURIComponent(k);
+  }
+  function quitarSplash() {
+    frame.classList.add('listo');
+    setTimeout(function () { splash.classList.add('fuera'); }, 200);
+  }
+
+  function arrancar() {
+    var k = leer();
+    if (!k) { pedirClave(); return; }
+    mostrarSplash('Abriendo Finanzas…');
+    verificar(k).then(function (ok) {
+      if (ok) abrirApp(k);
+      else { borrar(); pedirClave('Tu clave cambió o ya no es válida. Pega la nueva.'); }
+    }).catch(function () {
+      mostrarSplash('No se pudo conectar. Revisa tu conexión.', true);
+    });
+  }
+
+  frame.addEventListener('load', function () { if (frame.getAttribute('src')) setTimeout(quitarSplash, 150); });
+  // Mensajes de la app: 'lista' al terminar de cargar, 'clave-invalida' si el servidor la rechaza.
+  window.addEventListener('message', function (ev) {
+    if (!/(^https:\/\/[\w.-]+\.googleusercontent\.com$)|(^https:\/\/script\.google\.com$)/.test(ev.origin)) return;
+    var d = ev.data || {};
+    if (d.finanzas === 'lista') quitarSplash();
+    if (d.finanzas === 'clave-invalida') { borrar(); pedirClave('Tu clave cambió o ya no es válida. Pega la nueva.'); }
   });
-  setTimeout(function () { s.classList.add('lento'); }, 8000);
-  f.src = APP_URL;
+
+  $('reintentar').addEventListener('click', arrancar);
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var k = $('clave').value.trim();
+    if (!k) return;
+    $('entrar').disabled = true; $('err').textContent = '';
+    verificar(k).then(function (ok) {
+      if (!ok) { $('entrar').disabled = false; $('err').textContent = 'Clave incorrecta.'; return; }
+      guardar(k); $('clave').value = ''; abrirApp(k);
+    }).catch(function () {
+      $('entrar').disabled = false; $('err').textContent = 'No se pudo conectar. Intenta de nuevo.';
+    });
+  });
+
+  arrancar();
 </script>
 </body>
 </html>
