@@ -145,11 +145,13 @@
   // Respaldo: si la app no avisa que está lista, se quita la pantalla de carga de todos modos.
   frame.addEventListener('load', function () { if (frame.getAttribute('src')) setTimeout(quitarSplash, 5000); });
 
-  var VERSION = 'v4';
+  var VERSION = 'v5';
   // iOS (pantalla de inicio) a veces reporta una altura menor a la real: se toma la mayor confiable.
   function alto() {
     var h = window.innerHeight;
-    if (window.navigator.standalone) {
+    // Solo en iPhone/iPad (en la Mac la pantalla es más alta que la ventana).
+    var esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (esIOS && window.navigator.standalone) {
       var pant = window.matchMedia('(orientation: portrait)').matches ? screen.height : screen.width;
       if (pant > h) h = pant;
     }
